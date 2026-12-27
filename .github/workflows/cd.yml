@@ -1,0 +1,31 @@
+name: CD (manual deploy)
+
+# Manual only: a human starts deployment after CI is green.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show deployment plan (safe default)
+        run: |
+          echo "Environment: ${{ inputs.environment }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "Real server deploy needs DEPLOY_HOST, DEPLOY_USER and DEPLOY_SSH_KEY secrets."
+          echo "Until those secrets exist this workflow intentionally does not deploy."
+      # When a real server exists, replace the plan step with SSH deploy:
+      # ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd /opt/liveops && git pull && docker compose up -d --build"
+      # then run scripts/smoke_test.py against the public URL and rollback on failure.

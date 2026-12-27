@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-build-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Build image
+        run: docker build -t liveops-platform:${{ github.sha }} .
+      - name: Smoke test container
+        run: |
+          docker run -d --name liveops -p 8000:8000 liveops-platform:${{ github.sha }}
+          for i in $(seq 1 15); do
+            curl -fsS http://127.0.0.1:8000/health && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/api/matches
+          curl -fsS http://127.0.0.1:8000/metrics | grep http_requests_total
+      - name: Container logs on failure
+        if: failure()
+        run: docker logs liveops || true
