@@ -1,0 +1,17 @@
+groups:
+  - name: liveops
+    rules:
+      - alert: LiveOpsAppDown
+        expr: up{job="liveops-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "LiveOps app is down"
+      - alert: LiveOpsHighErrorRate
+        expr: rate(http_errors_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LiveOps error rate is high"
